@@ -1,0 +1,55 @@
+
+name: Bazel CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  bazel-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Bazel
+        uses: bazel-contrib/setup-bazel@0.19.1
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+
+      - name: Verify Bazel version
+        run: bazel --version
+
+      - name: Run full test suite and capture BEP
+        run: |
+          bazel test //... \
+            --build_event_json_file=bep.json
+
+      - name: Generate build metrics
+        if: always()
+        run: |
+          if [ -f bep.json ]; then
+            python3 tools/summarize_bep.py bep.json
+          else
+            echo "BEP file was not generated"
+          fi
+
+      - name: Upload build observability artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bazel-build-observability
+          path: |
+            bep.json
+            bazel-metrics.json
+          if-no-files-found: ignore
