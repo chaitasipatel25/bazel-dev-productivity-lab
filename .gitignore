@@ -3,3 +3,6 @@ bazel-*
 __pycache__/
 *.pyc
 .pytest_cache/
+# Bazel observability output
+bep.json
+bazel-metrics.json

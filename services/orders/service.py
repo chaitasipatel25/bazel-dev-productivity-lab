@@ -14,3 +14,5 @@ def create_order(sku: str, unit_price: float, quantity: int) -> dict:
         "status": "CREATED",
     }
 
+# Test affected target detection
+# BEP execution experiment
