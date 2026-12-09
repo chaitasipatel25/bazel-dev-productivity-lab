@@ -1,0 +1,30 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+py_library(
+    name = "orders_lib",
+    srcs = [
+        "__init__.py",
+        "service.py",
+    ],
+    imports = ["../.."],
+    deps = [
+        "//libs/common:common",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+py_binary(
+    name = "orders",
+    srcs = ["main.py"],
+    main = "main.py",
+    deps = [":orders_lib"],
+)
+
+py_test(
+    name = "orders_test",
+    srcs = ["tests/orders_test.py"],
+    main = "tests/orders_test.py",
+    deps = [":orders_lib"],
+)
