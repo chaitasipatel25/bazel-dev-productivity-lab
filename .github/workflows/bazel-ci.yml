@@ -53,3 +53,49 @@ jobs:
             bep.json
             bazel-metrics.json
           if-no-files-found: ignore
+
+      - name: Publish Bazel build summary
+        if: always()
+        run: |
+          if [ ! -f bazel-metrics.json ]; then
+            echo "## Bazel Build Summary" >> "$GITHUB_STEP_SUMMARY"
+            echo "Build metrics were not generated." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          python3 - <<'PY'
+          import json
+          import os
+
+          with open("bazel-metrics.json") as f:
+              m = json.load(f)
+
+          summary = os.environ["GITHUB_STEP_SUMMARY"]
+
+          status = "PASSED" if m.get("build_success") else "FAILED"
+
+          with open(summary, "a") as f:
+              f.write("# Bazel Build Summary\n\n")
+              f.write(f"**Build status:** {status}\n\n")
+
+              f.write("## Build Metrics\n\n")
+              f.write("| Metric | Value |\n")
+              f.write("|---|---:|\n")
+              f.write(f"| BEP events | {m.get('event_count', 0)} |\n")
+              f.write(f"| Actions executed | {m.get('actions_executed', 0)} |\n")
+              f.write(f"| Cache hits | {m.get('cache_hits', 0)} |\n")
+              f.write(f"| Cache misses | {m.get('cache_misses', 0)} |\n")
+              f.write(f"| Wall time | {m.get('wall_time_ms', 0)} ms |\n")
+              f.write(f"| Analysis time | {m.get('analysis_time_ms', 0)} ms |\n")
+              f.write(f"| Execution time | {m.get('execution_time_ms', 0)} ms |\n\n")
+
+              f.write("## Test Results\n\n")
+              f.write(f"**Test result attempts:** {m.get('test_result_attempts', 0)}\n\n")
+              f.write("| Status | Count |\n")
+              f.write("|---|---:|\n")
+
+              for test_status, count in m.get("test_statuses", {}).items():
+                  f.write(f"| {test_status} | {count} |\n")
+
+              f.write("\n")
+          PY
